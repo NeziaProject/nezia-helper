@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test, Lint & Security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run golangci-lint v2
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15.0
+      - name: Run unit & race tests
+        run: go test -race -count=1 ./...
+      - name: Run govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          govulncheck ./...
+      - name: Run Gitleaks secret scan
+        run: |
+          GITLEAKS_VER="8.30.1"
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "${TMP_DIR}"' EXIT
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VER}/gitleaks_${GITLEAKS_VER}_linux_x64.tar.gz" -o "${TMP_DIR}/gitleaks.tar.gz"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VER}/gitleaks_${GITLEAKS_VER}_checksums.txt" -o "${TMP_DIR}/checksums.txt"
+          (cd "${TMP_DIR}" && grep "gitleaks_${GITLEAKS_VER}_linux_x64.tar.gz" checksums.txt | sed "s/gitleaks_${GITLEAKS_VER}_linux_x64.tar.gz/gitleaks.tar.gz/" | sha256sum -c -)
+          tar -xzf "${TMP_DIR}/gitleaks.tar.gz" -C "${TMP_DIR}" gitleaks
+          "${TMP_DIR}/gitleaks" git --config .gitleaks.toml --verbose
+      - name: Cross-compile sanity check (Linux, macOS, Windows GUI)
+        run: |
+          go run github.com/tc-hib/go-winres@v0.3.3 make --in winres/winres.json --out cmd/nezia-helper/rsrc --arch amd64,arm64
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /dev/null ./cmd/nezia-helper
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -o /dev/null ./cmd/nezia-helper
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -H=windowsgui" -o /dev/null ./cmd/nezia-helper
+          rm -f cmd/nezia-helper/rsrc_windows_*.syso

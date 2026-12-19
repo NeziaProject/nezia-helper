@@ -1,0 +1,10 @@
+title = "Nezia Helper Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow test fixtures"
+paths = [
+  '''_test\.go$''',
+]

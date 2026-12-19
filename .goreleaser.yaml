@@ -1,0 +1,107 @@
+# .goreleaser.yaml — Cross-platform static release for Nezia Helper (Windows, macOS, Linux).
+version: 2
+project_name: nezia-helper
+
+before:
+  hooks:
+    - go mod tidy
+    - go run github.com/tc-hib/go-winres@v0.3.3 make --in winres/winres.json --out cmd/nezia-helper/rsrc --arch amd64,arm64
+
+builds:
+  - id: nezia-helper-unix
+    main: ./cmd/nezia-helper
+    binary: nezia-helper
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}} -X main.commit={{.Commit}} -X main.date={{.Date}}
+
+  - id: nezia-helper-windows
+    main: ./cmd/nezia-helper
+    binary: nezia-helper
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -H=windowsgui
+      - -X main.version={{.Version}} -X main.commit={{.Commit}} -X main.date={{.Date}}
+
+archives:
+  - id: unix-archive
+    ids:
+      - nezia-helper-unix
+    formats: ["tar.gz"]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - LICENSE
+
+  - id: windows-portable
+    ids:
+      - nezia-helper-windows
+    formats: ["binary"]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+sboms:
+  - artifacts: archive
+    documents:
+      - "{{ .ArtifactName }}.sbom.json"
+    args: ["scan", "$artifact", "--output", "spdx-json", "--file", "$document", "-vv"]
+
+checksum:
+  name_template: "checksums.txt"
+
+signs:
+  - cmd: cosign
+    signature: "${artifact}.bundle"
+    args:
+      - "sign-blob"
+      - "--bundle=${signature}"
+      - "${artifact}"
+      - "--yes"
+    artifacts: checksum
+
+changelog:
+  use: git
+  sort: asc
+  abbrev: 0
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+release:
+  github:
+    owner: NeziaProject
+    name: nezia-helper
+  draft: false
+  prerelease: auto
+  mode: replace
+  header: |
+    ## Nezia Helper {{ .Tag }}
+
+    Minimalist portable desktop companion for **Nezia (AmneziaWG 3.1+ Mode A & Xray Reality)**.
+    No installation required, no UAC prompt, no VPN drivers:
+
+    - **Fresh VDS:** installs Nezia Standalone (single Go binary + SQLite WAL).
+    - **Existing AmneziaVPN / AWG:** automatically switches to **Nezia Lite (Safe-Merge)** and guides legacy AWG `< 3.1` upgrades inside the panel.
+    - **Existing Nezia:** one-click verified OTA update (`nezia update`) or instant encrypted SSH tunnel straight to your admin panel.
+  footer: |
+    ---
+    **Full Changelog**: https://github.com/NeziaProject/nezia-helper/compare/{{ .PreviousTag }}...{{ .Tag }}

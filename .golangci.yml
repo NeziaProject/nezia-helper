@@ -1,0 +1,71 @@
+version: "2"
+
+run:
+  timeout: 5m
+  modules-download-mode: readonly
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+
+linters:
+  default: none
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - goconst
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - asasalint
+    - asciicheck
+    - bidichk
+    - bodyclose
+    - copyloopvar
+    - durationcheck
+    - errname
+    - errorlint
+    - gocritic
+    - goconst
+    - gocyclo
+    - importas
+    - makezero
+    - nilnil
+    - noctx
+    - perfsprint
+    - prealloc
+    - predeclared
+    - reassign
+    - revive
+    - sqlclosecheck
+    - tparallel
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - whitespace
+  settings:
+    govet:
+      enable:
+        - shadow
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
+        - experimental
+        - opinionated
+    revive:
+      rules:
+        - name: exported
+          severity: warning
+    perfsprint:
+      strconcat: true
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

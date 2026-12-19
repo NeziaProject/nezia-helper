@@ -1,0 +1,31 @@
+version: "3"
+
+vars:
+  BINARY_NAME: nezia-helper
+  GO_VERSION: 1.27.4
+
+tasks:
+  default:
+    cmds:
+      - task: lint
+      - task: test
+
+  build:
+    desc: Build local binary
+    cmds:
+      - CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/{{.BINARY_NAME}} ./cmd/nezia-helper
+
+  lint:
+    desc: Run golangci-lint v2
+    cmds:
+      - golangci-lint run --timeout=5m ./...
+
+  test:
+    desc: Run unit tests with race detector
+    cmds:
+      - go test -v -race -cover ./...
+
+  fmt:
+    desc: Format Go files
+    cmds:
+      - gofumpt -l -w .

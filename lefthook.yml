@@ -1,0 +1,32 @@
+pre-commit:
+  parallel: true
+  commands:
+    gitleaks:
+      tags: security
+      run: gitleaks protect --staged --config .gitleaks.toml --verbose
+    vulncheck:
+      tags: security
+      run: govulncheck ./...
+    lint:
+      tags: quality
+      glob: "*.go"
+      run: golangci-lint run --fast-only --fix ./...
+    test:
+      tags: quality
+      glob: "*.go"
+      run: go test -short -timeout 30s ./...
+    gofumpt:
+      tags: style
+      glob: "*.go"
+      run: gofumpt -l -w {staged_files} && git add {staged_files}
+    goreleaser-check:
+      tags: config
+      glob: ".goreleaser.yaml"
+      run: goreleaser check -f .goreleaser.yaml
+    go-mod:
+      tags: deps
+      glob: "go.mod"
+      run: |
+        go mod tidy
+        git add go.mod
+        if [ -f go.sum ]; then git add go.sum; fi
