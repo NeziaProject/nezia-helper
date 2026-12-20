@@ -1,5 +1,11 @@
 # Nezia Helper
 
+**English** · [Русский](README.ru.md)
+
+[![Release](https://img.shields.io/github/v/release/NeziaProject/nezia-helper?style=flat-square&color=d99b00&label=release)](https://github.com/NeziaProject/nezia-helper/releases)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/NeziaProject/nezia-helper/ci.yml?style=flat-square&color=10b981&label=ci)](https://github.com/NeziaProject/nezia-helper/actions/workflows/ci.yml)
+[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-c2410c?style=flat-square)](LICENSE)
+
 Minimalist, portable, zero-persistence desktop companion for **[Nezia](https://github.com/NeziaProject/nezia)** (`AmneziaWG 3.1+ Mode A` & `Xray Reality`).
 
 No installation, no administrator rights (no UAC), no VPN drivers, and zero telemetry. Download a single executable, connect directly to your VDS over pinned SSH, and close when done.

@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Nezia Helper version & OS
-      placeholder: "v2.0.0-rc.1 on Windows 11 amd64"
+      placeholder: "e.g. v1.0.0 on Windows 11 amd64"
     validations:
       required: true
   - type: textarea
