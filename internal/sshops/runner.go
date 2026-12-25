@@ -98,14 +98,31 @@ func BuildRemoteCommand(opts *InstallOptions) (string, error) {
 		flags = append(flags, "--node-name", nn)
 	}
 
-	runner := "bash"
+	sudoPrefix := ""
 	if opts.UseSudo {
-		runner = "sudo bash"
+		sudoPrefix = "sudo "
 	}
-	if len(flags) == 0 {
-		return "curl -fsSL '" + scriptURL + "' | " + runner, nil
+	runLine := sudoPrefix + `bash "$tmp"`
+	if len(flags) > 0 {
+		runLine += " " + strings.Join(flags, " ")
 	}
-	return "curl -fsSL '" + scriptURL + "' | " + runner + " -s -- " + strings.Join(flags, " "), nil
+	return fmt.Sprintf(`set -eu
+if ! command -v curl >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1; then
+    %senv DEBIAN_FRONTEND=noninteractive apt-get update -qq && %senv DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates
+  elif command -v dnf >/dev/null 2>&1; then
+    %sdnf install -y -q curl ca-certificates
+  elif command -v apk >/dev/null 2>&1; then
+    %sapk add --no-cache curl ca-certificates bash
+  else
+    echo "ERROR: curl not found and no supported package manager (apt-get/dnf/apk)" >&2
+    exit 1
+  fi
+fi
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+curl -fsSL '%s' -o "$tmp"
+%s`, sudoPrefix, sudoPrefix, sudoPrefix, sudoPrefix, scriptURL, runLine), nil
 }
 
 // RunInstall executes Nezia 2.0's installer over the pinned SSH client, streams

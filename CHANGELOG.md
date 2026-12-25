@@ -4,6 +4,12 @@ All notable releases of **Nezia Helper** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-25
+
+### Fixed
+
+- **Minimal VDS SSH Bootstrap (Missing `curl`):** replaced `curl ... | [sudo] bash` in `BuildRemoteCommand` with a POSIX `set -eu` bootstrap script that automatically installs `curl` + `ca-certificates` (`apt-get`/`dnf`/`apk`, with `sudo env DEBIAN_FRONTEND=noninteractive` when `UseSudo=true`), downloads `install.sh` into a temporary file via `mktemp`, and runs it fail-fast so missing `curl` can no longer exit silently with status `0`.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added

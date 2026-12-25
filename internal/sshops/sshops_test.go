@@ -12,20 +12,31 @@ func TestBuildRemoteCommandValidation(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
-		name    string
-		opts    InstallOptions
-		wantSub string
-		wantErr bool
+		name      string
+		opts      InstallOptions
+		wantSubs  []string
+		forbidSub string
+		wantErr   bool
 	}{
 		{
-			name:    "default standalone",
-			opts:    InstallOptions{},
-			wantSub: "curl -fsSL '" + DefaultInstallScriptURL + "' | bash",
+			name: "default standalone",
+			opts: InstallOptions{},
+			wantSubs: []string{
+				"set -eu",
+				"command -v curl",
+				"curl -fsSL '" + DefaultInstallScriptURL + "' -o \"$tmp\"",
+				`bash "$tmp"`,
+			},
+			forbidSub: "| bash",
 		},
 		{
-			name:    "lite domain endpoint node-name sudo",
-			opts:    InstallOptions{Lite: true, Domain: "vpn.example.com", Endpoint: "198.51.100.10", NodeName: "edge-1", UseSudo: true},
-			wantSub: "| sudo bash -s -- --lite --domain vpn.example.com --endpoint 198.51.100.10 --node-name edge-1",
+			name: "lite domain endpoint node-name sudo",
+			opts: InstallOptions{Lite: true, Domain: "vpn.example.com", Endpoint: "198.51.100.10", NodeName: "edge-1", UseSudo: true},
+			wantSubs: []string{
+				"sudo env DEBIAN_FRONTEND=noninteractive apt-get",
+				`sudo bash "$tmp" --lite --domain vpn.example.com --endpoint 198.51.100.10 --node-name edge-1`,
+			},
+			forbidSub: "| sudo bash",
 		},
 		{
 			name:    "reject shell injection in domain",
@@ -67,8 +78,13 @@ func TestBuildRemoteCommandValidation(t *testing.T) {
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
-			if !strings.Contains(got, tc.wantSub) {
-				t.Fatalf("cmd = %q, want substring %q", got, tc.wantSub)
+			for _, want := range tc.wantSubs {
+				if !strings.Contains(got, want) {
+					t.Fatalf("cmd = %q, want substring %q", got, want)
+				}
+			}
+			if tc.forbidSub != "" && strings.Contains(got, tc.forbidSub) {
+				t.Fatalf("cmd = %q, must not contain %q", got, tc.forbidSub)
 			}
 		})
 	}
