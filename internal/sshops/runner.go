@@ -108,6 +108,7 @@ func BuildRemoteCommand(opts *InstallOptions) (string, error) {
 	}
 	return fmt.Sprintf(`set -eu
 if ! command -v curl >/dev/null 2>&1; then
+  echo "==> Installing curl + ca-certificates..."
   if command -v apt-get >/dev/null 2>&1; then
     %senv DEBIAN_FRONTEND=noninteractive apt-get update -qq && %senv DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates
   elif command -v dnf >/dev/null 2>&1; then
@@ -231,7 +232,7 @@ func DetectStage(line string) string {
 		return "ready"
 	case strings.Contains(low, "initializing sqlite"), strings.Contains(low, "installing privilege-separated"), strings.Contains(low, "creating unprivileged"), strings.Contains(low, "dataplane engine detected"):
 		return "bootstrap"
-	case strings.Contains(low, "downloading"), strings.Contains(low, "sha-256"), strings.Contains(low, "verifying"), strings.Contains(low, "installed /usr/local/bin"):
+	case strings.Contains(low, "installing curl"), strings.Contains(low, "resolving"), strings.Contains(low, "downloading"), strings.Contains(low, "sha-256"), strings.Contains(low, "verifying"), strings.Contains(low, "installed /usr/local/bin"):
 		return "download"
 	default:
 		return ""

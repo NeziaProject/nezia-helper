@@ -5,6 +5,9 @@
   let detectedPanelPort = 8443;
   let detectedInstalledVersion = "";
   let eventSource = null;
+  let jobTimer = null;
+  let jobStartedAt = 0;
+  let logLineCount = 0;
 
   const dict = {
     en: {
@@ -47,7 +50,10 @@
       st_download: "Download & SHA-256 verify Nezia",
       st_bootstrap: "Configure services, SQLite & Safe-Merge",
       st_ready: "Start encrypted local tunnel to panel",
-      show_log: "Show technical log",
+      show_log: "Live server output",
+      live_connecting: "Connecting to server…",
+      live_failed: "Operation failed",
+      btn_back: "← Back to server settings",
       s3_title: "Nezia is ready",
       s3_desc: "An encrypted local tunnel is active. Click below to set your admin password and start issuing VPN keys.",
       btn_open_panel: "Open Nezia Panel",
@@ -105,7 +111,10 @@
       st_download: "Загрузка и проверка SHA-256 Nezia",
       st_bootstrap: "Настройка сервисов, SQLite и Safe-Merge",
       st_ready: "Запуск зашифрованного туннеля к панели",
-      show_log: "Показать технический лог",
+      show_log: "Вывод сервера (live)",
+      live_connecting: "Подключаемся к серверу…",
+      live_failed: "Ошибка выполнения",
+      btn_back: "← Назад к настройкам сервера",
       s3_title: "Nezia готова к работе",
       s3_desc: "Зашифрованный локальный туннель уже открыт. Нажмите кнопку ниже, чтобы задать пароль администратора.",
       btn_open_panel: "Открыть панель Nezia",
@@ -175,7 +184,7 @@
     if (stage === "done") {
       stageOrder.forEach((s) => {
         const li = document.querySelector(`#stage-list li[data-stage="${s}"]`);
-        if (li) { li.classList.remove("active"); li.classList.add("done"); }
+        if (li) { li.classList.remove("active", "err"); li.classList.add("done"); }
       });
       return;
     }
@@ -184,9 +193,46 @@
     stageOrder.forEach((s, i) => {
       const li = document.querySelector(`#stage-list li[data-stage="${s}"]`);
       if (!li) return;
+      li.classList.remove("err");
       li.classList.toggle("done", i < idx);
       li.classList.toggle("active", i === idx);
     });
+  }
+
+  function formatElapsed(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function stopJobTimer() {
+    if (jobTimer) {
+      clearInterval(jobTimer);
+      jobTimer = null;
+    }
+  }
+
+  function startJobTimer() {
+    stopJobTimer();
+    jobStartedAt = Date.now();
+    $("live-timer").textContent = "00:00";
+    jobTimer = setInterval(() => {
+      const sec = Math.max(0, Math.floor((Date.now() - jobStartedAt) / 1000));
+      $("live-timer").textContent = formatElapsed(sec);
+    }, 1000);
+  }
+
+  function setLiveStatus(state, text) {
+    const box = $("live-status");
+    const fill = $("progress-fill");
+    box.classList.toggle("ok", state === "ok");
+    box.classList.toggle("err", state === "err");
+    fill.classList.toggle("running", state === "running");
+    fill.classList.toggle("ok", state === "ok");
+    fill.classList.toggle("err", state === "err");
+    if (text) {
+      $("live-current").textContent = text;
+    }
   }
 
   function collectPayload() {
@@ -353,6 +399,12 @@
     $("s2-heading").textContent = t(isUpdate ? "s2_upd_title" : "s2_title");
     $("s2-sub").textContent = t(isUpdate ? "s2_upd_desc" : "s2_desc");
     $("live-log").textContent = "";
+    logLineCount = 0;
+    $("log-lines").textContent = "0";
+    $("log-accordion").open = true;
+    $("step2-error-actions").classList.add("hidden");
+    setLiveStatus("running", t("live_connecting"));
+    startJobTimer();
     setStep(2);
     markStage("ssh");
     clearSecretInputs();
@@ -361,6 +413,8 @@
       await apiPost(endpoint, payload);
       startStream();
     } catch (err) {
+      stopJobTimer();
+      setLiveStatus("err", err.message || t("live_failed"));
       showAlert(err.message);
       setStep(1);
     }
@@ -391,6 +445,16 @@
     }
   });
 
+  $("btn-step2-back").addEventListener("click", () => {
+    stopJobTimer();
+    if (eventSource) {
+      eventSource.close();
+      eventSource = null;
+    }
+    showAlert("");
+    setStep(1);
+  });
+
   function startStream() {
     if (eventSource) eventSource.close();
     eventSource = new EventSource(`/api/events?k=${encodeURIComponent(token)}`);
@@ -398,15 +462,32 @@
       const msg = JSON.parse(ev.data);
       if (msg.stage) markStage(msg.stage);
       if (msg.message) {
+        const cleanLine = String(msg.message).trim();
+        if (cleanLine) {
+          $("live-current").textContent = cleanLine;
+        }
         const logEl = $("live-log");
         logEl.textContent += msg.message + "\n";
         logEl.scrollTop = logEl.scrollHeight;
+        logLineCount += 1;
+        $("log-lines").textContent = String(logLineCount);
       }
       if (msg.type === "error") {
         eventSource.close();
+        stopJobTimer();
+        const activeLi = document.querySelector("#stage-list li.active");
+        if (activeLi) {
+          activeLi.classList.remove("active");
+          activeLi.classList.add("err");
+        }
+        setLiveStatus("err", msg.message || t("live_failed"));
+        $("log-accordion").open = true;
+        $("step2-error-actions").classList.remove("hidden");
         showAlert(msg.message || "Installation failed");
       } else if (msg.type === "complete" && msg.result) {
         eventSource.close();
+        stopJobTimer();
+        setLiveStatus("ok", t("s3_title"));
         markStage("done");
         renderHandoff(msg.result);
       }

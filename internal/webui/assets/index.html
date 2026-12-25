@@ -166,7 +166,13 @@
       </div>
 
       <div class="progress-track" aria-hidden="true">
-        <div id="progress-fill" class="progress-fill"></div>
+        <div id="progress-fill" class="progress-fill running"></div>
+      </div>
+
+      <div id="live-status" class="live-status" role="status" aria-live="polite">
+        <span id="live-dot" class="live-dot" aria-hidden="true"></span>
+        <span id="live-current" class="live-msg mono" data-i18n="live_connecting">Connecting to server…</span>
+        <span id="live-timer" class="live-timer mono">00:00</span>
       </div>
 
       <ul class="stage-list" id="stage-list">
@@ -176,10 +182,17 @@
         <li data-stage="ready"><span class="st-ico"></span><span data-i18n="st_ready">Start encrypted local tunnel to panel</span></li>
       </ul>
 
-      <details class="accordion">
-        <summary data-i18n="show_log">Show technical log</summary>
+      <details id="log-accordion" class="accordion" open>
+        <summary class="log-summary">
+          <span data-i18n="show_log">Live server output</span>
+          <span id="log-lines" class="badge badge-chip">0</span>
+        </summary>
         <pre id="live-log" class="log-pre"></pre>
       </details>
+
+      <div id="step2-error-actions" class="actions hidden">
+        <button id="btn-step2-back" type="button" class="btn btn-secondary" data-i18n="btn_back">← Back to server settings</button>
+      </div>
     </section>
 
     <!-- STEP 3: READY & HANDOFF -->

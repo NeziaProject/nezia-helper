@@ -4,6 +4,12 @@ All notable releases of **Nezia Helper** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-25
+
+### Added
+
+- **Live Install/Update Status Bar & Open Server Console:** added an animated progress shimmer, live current-command status pill with elapsed `MM:SS` timer, open-by-default compact server output log with line counter, curl/package-install stage detection, and a one-click **← Back to server settings** recovery button on failure.
+
 ## [1.0.1] - 2026-12-25
 
 ### Fixed
