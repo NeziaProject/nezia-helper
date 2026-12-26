@@ -190,7 +190,7 @@ h2 { margin: 0 0 4px; font-size: 17px; font-weight: 650; letter-spacing: -0.02em
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field span { font-size: 12px; font-weight: 500; color: var(--muted); }
 
-input, textarea {
+input, textarea, select {
   width: 100%;
   padding: 10px 12px;
   border-radius: 10px;
@@ -201,7 +201,7 @@ input, textarea {
   font-family: inherit;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
-input:focus, textarea:focus {
+input:focus, textarea:focus, select:focus {
   outline: none;
   border-color: var(--gold);
   box-shadow: 0 0 0 3px var(--gold-soft);
@@ -573,11 +573,53 @@ textarea { font-family: ui-monospace, monospace; font-size: 12px; resize: vertic
   border: 1px solid transparent;
 }
 .banner-err { background: var(--err-soft); border-color: rgba(239, 68, 68, 0.35); color: var(--err); }
+.banner-warn { background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.4); color: var(--warn); }
+
+.matrix-panel {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--elev);
+}
+.choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.choice-card {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--elev);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.choice-card:hover { border-color: var(--border-strong); background: var(--surface); }
+.choice-card.active { border-color: var(--gold); background: var(--gold-soft); }
+.choice-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.inline-field { display: flex; gap: 6px; align-items: center; }
+.inline-field input { flex: 1; }
+.consent-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: var(--warn-soft);
+  cursor: pointer;
+}
+.consent-box input { width: auto; margin-top: 2px; }
 
 .hidden { display: none !important; }
 
 @media (max-width: 560px) {
-  .conn-grid, .grid-2 { grid-template-columns: 1fr; }
+  .conn-grid, .grid-2, .choice-grid { grid-template-columns: 1fr; }
   .actions { flex-direction: column; }
   .shell { padding: 20px 12px 40px; }
   .card { padding: 18px; }

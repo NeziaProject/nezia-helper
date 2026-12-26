@@ -11,6 +11,8 @@ import (
 	"github.com/NeziaProject/nezia-helper/internal/sshops"
 )
 
+const stageDone = "done"
+
 type connectPayload struct {
 	Host                string `json:"host"`
 	Port                int    `json:"port"`
@@ -22,7 +24,18 @@ type connectPayload struct {
 	Domain              string `json:"domain"`
 	Endpoint            string `json:"endpoint"`
 	NodeName            string `json:"node_name"`
+	Role                string `json:"role"`
+	Engine              string `json:"engine"`
 	Lite                bool   `json:"lite"`
+	SafeMerge           bool   `json:"safe_merge"`
+	SetupAWG            bool   `json:"setup_awg"`
+	AWGPort             int    `json:"awg_port"`
+	AWGI1               string `json:"awg_i1"`
+	Harden              bool   `json:"harden"`
+	UpgradeKernel       bool   `json:"upgrade_kernel"`
+	AgentOnly           bool   `json:"agent_only"`
+	CPURL               string `json:"cp_url"`
+	AgentToken          string `json:"agent_token"`
 	PanelPort           int    `json:"panel_port"`
 }
 
@@ -78,11 +91,22 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		ep = strings.TrimSpace(payload.Host)
 	}
 	opts := &sshops.InstallOptions{
-		Domain:   payload.Domain,
-		Endpoint: ep,
-		NodeName: payload.NodeName,
-		Lite:     payload.Lite,
-		UseSudo:  strings.TrimSpace(payload.User) != "" && strings.TrimSpace(payload.User) != "root",
+		Domain:        payload.Domain,
+		Endpoint:      ep,
+		NodeName:      payload.NodeName,
+		Role:          payload.Role,
+		Engine:        payload.Engine,
+		Lite:          payload.Lite,
+		SafeMerge:     payload.SafeMerge,
+		SetupAWG:      payload.SetupAWG,
+		AWGPort:       payload.AWGPort,
+		AWGI1:         payload.AWGI1,
+		Harden:        payload.Harden,
+		UpgradeKernel: payload.UpgradeKernel,
+		AgentOnly:     payload.AgentOnly,
+		CPURL:         payload.CPURL,
+		AgentToken:    payload.AgentToken,
+		UseSudo:       strings.TrimSpace(payload.User) != "" && strings.TrimSpace(payload.User) != "root",
 	}
 
 	panelPort := resolvePanelPort(payload.PanelPort)
@@ -123,6 +147,13 @@ func (s *Server) runInstallJob(creds *sshops.Credentials, opts *sshops.InstallOp
 		return
 	}
 
+	if opts.AgentOnly || res.RebootQueued {
+		_ = client.Close()
+		s.storeSession(nil, nil, res)
+		s.broadcast(Event{Type: eventTypeDone, Stage: stageDone, Result: res})
+		return
+	}
+
 	s.broadcast(Event{Type: eventTypeStage, Stage: "ready", Message: "Opening encrypted local tunnel to Control Plane..."})
 	remoteAddr := net.JoinHostPort("127.0.0.1", strconv.Itoa(panelPort))
 	tun, tunErr := sshops.StartTunnel(context.Background(), client, "127.0.0.1:0", remoteAddr)
@@ -139,7 +170,7 @@ func (s *Server) runInstallJob(creds *sshops.Credentials, opts *sshops.InstallOp
 
 	s.storeSession(client, tun, res)
 
-	s.broadcast(Event{Type: eventTypeDone, Stage: "done", Result: res})
+	s.broadcast(Event{Type: eventTypeDone, Stage: stageDone, Result: res})
 }
 
 func (s *Server) broadcast(ev Event) {
@@ -187,34 +218,5 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		case ev := <-ch:
 			writeSSE(w, flusher, &ev)
 		}
-	}
-}
-
-func (s *Server) handleDownloadConf(w http.ResponseWriter, _ *http.Request) {
-	s.mu.Lock()
-	var confCopy []byte
-	if s.result != nil && len(s.result.AdminConf) > 0 {
-		confCopy = make([]byte, len(s.result.AdminConf))
-		copy(confCopy, s.result.AdminConf)
-	}
-	s.mu.Unlock()
-
-	if len(confCopy) == 0 {
-		http.Error(w, "admin config not available", http.StatusNotFound)
-		return
-	}
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="nezia-admin.conf"`)
-	_, _ = w.Write(confCopy)
-}
-
-func (s *Server) handleShutdown(w http.ResponseWriter, _ *http.Request) {
-	s.Close()
-	writeJSON(w, http.StatusOK, map[string]bool{"wiped": true})
-	if s.onShutdown != nil {
-		go func() {
-			time.Sleep(250 * time.Millisecond)
-			s.onShutdown()
-		}()
 	}
 }

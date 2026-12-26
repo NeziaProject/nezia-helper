@@ -56,7 +56,7 @@
 
     <div id="alert" class="banner banner-err hidden" role="alert"></div>
 
-    <!-- STEP 1: CONNECT & PROBE -->
+    <!-- STEP 1: CONNECT, PROBE & INSTALLATION MATRIX -->
     <section id="panel-1" class="card">
       <div class="card-head">
         <h2 data-i18n="s1_title">Connect to your server</h2>
@@ -121,10 +121,6 @@
               <input id="f-nodename" type="text" placeholder="eu-exit-1" spellcheck="false" />
             </label>
           </div>
-          <label class="toggle-row">
-            <span data-i18n="lbl_lite">Nezia Lite mode (Safe-Merge over existing AmneziaVPN)</span>
-            <input id="f-lite" type="checkbox" class="switch" />
-          </label>
         </div>
       </details>
 
@@ -138,12 +134,100 @@
           <span id="p-mode-badge" class="badge badge-gold">—</span>
         </div>
         <div id="p-vpns" class="chip-row hidden"></div>
+        <div id="p-headers-warn" class="banner banner-warn hidden"></div>
         <div id="p-legacy-warn" class="banner banner-err hidden" data-i18n="legacy_warn">
           Legacy AWG &lt; 3.1 detected (IP/VDS blocking risk). Nezia will adopt safely and guide you to AWG 3.1+ inside the panel.
         </div>
         <div class="probe-fp">
           <span class="muted" data-i18n="lbl_fp">SSH fingerprint (TOFU)</span>
           <code id="p-fp">—</code>
+        </div>
+      </div>
+
+      <!-- FULL INSTALLATION MATRIX (shown after Probe) -->
+      <div id="setup-matrix" class="stack hidden">
+        <div class="field">
+          <span data-i18n="lbl_target_type">Installation type</span>
+          <div class="seg" role="tablist">
+            <button id="tgt-full" type="button" role="tab" aria-selected="true" class="seg-btn active" data-i18n="tgt_full">Full Server (Panel + VPN)</button>
+            <button id="tgt-agent" type="button" role="tab" aria-selected="false" class="seg-btn" data-i18n="tgt_agent">Agent-Only (Existing Panel)</button>
+          </div>
+        </div>
+
+        <div id="agent-only-box" class="stack matrix-panel hidden">
+          <p class="muted small" data-i18n="agent_only_hint">Connect this server to an existing Nezia Control Plane (get token in WebUI → Servers → + Add Server → Manual).</p>
+          <label class="field">
+            <span data-i18n="lbl_cp_url">Control Plane URL</span>
+            <input id="f-cp-url" type="text" placeholder="https://198.51.100.1:8443" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span data-i18n="lbl_agent_tok">Agent Token (NEZIA_AGENT_TOKEN)</span>
+            <input id="f-agent-tok" type="password" placeholder="••••••••••••" autocomplete="off" />
+          </label>
+        </div>
+
+        <div id="full-server-box" class="stack">
+          <div class="field">
+            <span data-i18n="lbl_role">Server role</span>
+            <div id="role-grid" class="choice-grid">
+              <button type="button" class="choice-card active" data-role="standalone">
+                <strong data-i18n="role_standalone">Standard VPN Server</strong>
+                <span class="muted small" data-i18n="role_standalone_desc">One server for all devices. Simplest option.</span>
+              </button>
+              <button type="button" class="choice-card" data-role="exit">
+                <strong data-i18n="role_exit">Foreign Exit (RU→NL bridge)</strong>
+                <span class="muted small" data-i18n="role_exit_desc">Put Control Plane here; add RU bridge later in WebUI.</span>
+              </button>
+              <button type="button" class="choice-card" data-role="entry">
+                <strong data-i18n="role_entry">Smart Entry (RU split)</strong>
+                <span class="muted small" data-i18n="role_entry_desc">Local traffic direct, foreign via Exit added in WebUI.</span>
+              </button>
+              <button type="button" class="choice-card" data-role="relay">
+                <strong data-i18n="role_relay">L4 Bridge (Relay)</strong>
+                <span class="muted small" data-i18n="role_relay_desc">Transparent UDP forward to your Exit (no VPN engine here).</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="engine-section" class="field">
+            <span data-i18n="lbl_mode">Available VPN modes on this server</span>
+            <div id="engine-grid" class="choice-grid"></div>
+          </div>
+
+          <label id="reboot-consent-box" class="consent-box hidden">
+            <input id="f-upgrade-kernel" type="checkbox" />
+            <span class="small" data-i18n="reboot_consent">I confirm upgrading the Linux kernel and rebooting this VDS (~30–60s downtime) so DKMS can compile.</span>
+          </label>
+
+          <div id="turnkey-box" class="stack matrix-panel hidden">
+            <label class="toggle-row">
+              <span data-i18n="lbl_setup_awg">Deploy AmneziaWG 3.1+ Mode A right away</span>
+              <input id="f-setup-awg" type="checkbox" class="switch" checked />
+            </label>
+            <div id="turnkey-fields" class="grid-2">
+              <label class="field">
+                <span data-i18n="lbl_awg_port">AWG UDP Port (random)</span>
+                <div class="inline-field">
+                  <input id="f-awg-port" type="number" min="1024" max="65535" class="mono" />
+                  <button id="btn-roll-port" type="button" class="icon-btn" title="Random port">🎲</button>
+                </div>
+              </label>
+              <label class="field">
+                <span data-i18n="lbl_awg_i1">CPS I1 Mimicry (RFC)</span>
+                <select id="f-awg-i1">
+                  <option value="quic" data-i18n="i1_quic">QUIC v1 (Recommended)</option>
+                  <option value="dtls">DTLS 1.2</option>
+                  <option value="dns">DNS Query</option>
+                  <option value="stun">STUN Binding</option>
+                  <option value="none" data-i18n="i1_none">None</option>
+                </select>
+              </label>
+            </div>
+            <label class="toggle-row">
+              <span data-i18n="lbl_harden">Enable baseline D-47 host hardening (BBR, Swap, Fail2Ban)</span>
+              <input id="f-harden" type="checkbox" class="switch" checked />
+            </label>
+          </div>
         </div>
       </div>
 
@@ -162,7 +246,7 @@
     <section id="panel-2" class="card hidden">
       <div class="card-head">
         <h2 id="s2-heading" data-i18n="s2_title">Installing Nezia</h2>
-        <p id="s2-sub" class="muted" data-i18n="s2_desc">Single binary + SQLite (~20 MB RAM). Usually takes 15–30 seconds.</p>
+        <p id="s2-sub" class="muted" data-i18n="s2_desc">Single binary + SQLite (~20 MB RAM). Usually takes 15–60 seconds.</p>
       </div>
 
       <div class="progress-track" aria-hidden="true">
@@ -178,7 +262,7 @@
       <ul class="stage-list" id="stage-list">
         <li data-stage="ssh"><span class="st-ico"></span><span data-i18n="st_ssh">Pinned SSH handshake &amp; credential wipe</span></li>
         <li data-stage="download"><span class="st-ico"></span><span data-i18n="st_download">Download &amp; SHA-256 verify Nezia</span></li>
-        <li data-stage="bootstrap"><span class="st-ico"></span><span data-i18n="st_bootstrap">Configure services, SQLite &amp; Safe-Merge</span></li>
+        <li data-stage="bootstrap"><span class="st-ico"></span><span data-i18n="st_bootstrap">Configure services, SQLite &amp; VPN</span></li>
         <li data-stage="ready"><span class="st-ico"></span><span data-i18n="st_ready">Start encrypted local tunnel to panel</span></li>
       </ul>
 
@@ -203,13 +287,16 @@
             <path d="M20 6 9 17l-5-5"/>
           </svg>
         </div>
-        <h2 data-i18n="s3_title">Nezia is ready</h2>
+        <h2 id="ready-title" data-i18n="s3_title">Nezia is ready</h2>
         <p id="ready-meta" class="muted" data-i18n="s3_desc">An encrypted local tunnel is active. Click below to set your admin password and start issuing VPN keys.</p>
       </div>
+
+      <div id="ready-lite-notice" class="banner banner-warn hidden"></div>
 
       <div class="cta-stack">
         <a id="btn-open-tunnel" class="btn btn-primary btn-lg" href="#" target="_blank" rel="noopener" data-i18n="btn_open_panel">Open Nezia Panel</a>
         <a id="btn-open-public" class="btn btn-secondary hidden" href="#" target="_blank" rel="noopener" data-i18n="btn_open_https">Open Public HTTPS URL</a>
+        <button id="btn-copy-vpn" type="button" class="btn btn-secondary hidden" data-i18n="btn_copy_vpn">Copy Admin vpn:// Key</button>
       </div>
 
       <div class="apps-box">
@@ -222,17 +309,17 @@
             </div>
             <div class="app-links">
               <a href="https://apps.apple.com/app/defaultvpn/id6744725017" target="_blank" rel="noreferrer">iOS</a>
-              <a href="https://github.com/amnezia-vpn/DefaultVPN/releases" target="_blank" rel="noreferrer">GitHub</a>
+              <a href="https://play.google.com/store/apps/details?id=org.amnezia.vpn" target="_blank" rel="noreferrer">Android</a>
             </div>
           </div>
           <div class="app-row">
             <div>
               <strong>#2 AmneziaVPN</strong>
-              <span class="muted small" data-i18n="app_avpn">vpn:// &amp; Multi-QR (blocked in RU App Store)</span>
+              <span class="muted small" data-i18n="app_avpn">vpn:// &amp; Multi-QR (RU mirror available)</span>
             </div>
             <div class="app-links">
-              <a href="https://github.com/amnezia-vpn/amnezia-client/releases" target="_blank" rel="noreferrer">GitHub</a>
-              <a href="https://amnezia.org/downloads" target="_blank" rel="noreferrer">Web</a>
+              <a href="https://storage.googleapis.com/amnezia/amnezia.org?m-path=/ru/downloads" target="_blank" rel="noreferrer" data-i18n="app_mirror">Mirror (RU)</a>
+              <a href="https://amnezia.org/downloads" target="_blank" rel="noreferrer">amnezia.org</a>
             </div>
           </div>
           <div class="app-row">

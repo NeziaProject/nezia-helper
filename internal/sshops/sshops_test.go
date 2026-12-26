@@ -34,7 +34,7 @@ func TestBuildRemoteCommandValidation(t *testing.T) {
 			opts: InstallOptions{Lite: true, Domain: "vpn.example.com", Endpoint: "198.51.100.10", NodeName: "edge-1", UseSudo: true},
 			wantSubs: []string{
 				"sudo env DEBIAN_FRONTEND=noninteractive apt-get",
-				`sudo bash "$tmp" --lite --domain vpn.example.com --endpoint 198.51.100.10 --node-name edge-1`,
+				`sudo bash "$tmp" --non-interactive --lite --domain vpn.example.com --endpoint 198.51.100.10 --node-name edge-1`,
 			},
 			forbidSub: "| sudo bash",
 		},
@@ -110,8 +110,45 @@ func TestParseBootstrapOutputAndProbe(t *testing.T) {
 
 	pr := &ProbeResult{}
 	parseProbeOutput("UID=0\nOS=Debian GNU/Linux 13 (trixie)\nKERNEL=6.12.122\nRAM_MB=1024\nKMOD=0\nDOCKER=1\nCTRS=amnezia-awg,amnezia-xray\nHAWG=\nLEGACY=1\n", pr)
-	if !pr.IsRoot || !pr.HasAmnezia || !pr.HasLegacyAWG || pr.RecommendedMode != "lite" || len(pr.DetectedVPNs) != 2 {
+	if !pr.IsRoot || !pr.HasAmnezia || !pr.HasLegacyAWG || pr.RecommendedMode != "lite" || len(pr.DetectedDockerVPNs) != 2 || len(pr.DetectedHostVPNs) != 0 {
 		t.Fatalf("unexpected probe parse: %+v", pr)
+	}
+
+	pr2 := &ProbeResult{}
+	parseProbeOutput("UID=0\nOS=Debian GNU/Linux 13\nKERNEL=6.12.63+deb13-amd64\nKERNEL_HEADERS=0\nCANDIDATE_KERNEL=6.12.122-1\nRAM_MB=1024\nKMOD=0\nDOCKER=0\nCTRS=\nHAWG=\n", pr2)
+	if pr2.KernelHeadersAvailable == nil || *pr2.KernelHeadersAvailable || pr2.CandidateKernel != "6.12.122-1" || pr2.RecommendedMode != "userspace" {
+		t.Fatalf("expected userspace recommendation on missing headers, got: %+v", pr2)
+	}
+
+	prXray := &ProbeResult{}
+	parseProbeOutput("UID=0\nOS=Debian GNU/Linux 13\nKERNEL=6.12.122\nRAM_MB=1024\nKMOD=0\nDOCKER=1\nCTRS=amnezia-xray\nHAWG=\nLEGACY=0\n", prXray)
+	if !prXray.XrayOnly || prXray.RecommendedMode != "lite" || prXray.HasLegacyAWG {
+		t.Fatalf("expected XrayOnly=true and lite mode, got: %+v", prXray)
+	}
+
+	cmd, err := BuildRemoteCommand(&InstallOptions{
+		Role: "exit", Engine: "userspace", SetupAWG: true, AWGPort: 41234, AWGI1: "quic", Harden: true,
+	})
+	if err != nil {
+		t.Fatalf("BuildRemoteCommand turnkey: %v", err)
+	}
+	for _, want := range []string{"--non-interactive", "--role exit", "--engine userspace", "--setup-awg", "--port 41234", "--i1 quic", "--harden"} {
+		if !strings.Contains(cmd, want) {
+			t.Fatalf("expected %q in command:\n%s", want, cmd)
+		}
+	}
+
+	agentCmd, err := BuildRemoteCommand(&InstallOptions{
+		AgentOnly: true, CPURL: "https://198.51.100.1:8443", AgentToken: "tok_abc12345",
+	})
+	if err != nil {
+		t.Fatalf("BuildRemoteCommand agent-only: %v", err)
+	}
+	if !strings.Contains(agentCmd, "--agent-only --cp-url https://198.51.100.1:8443 --token tok_abc12345") {
+		t.Fatalf("unexpected agent-only cmd:\n%s", agentCmd)
+	}
+	if _, err := BuildRemoteCommand(&InstallOptions{AgentOnly: true, CPURL: "https://evil;rm -rf /", AgentToken: "tok_abc12345"}); err == nil {
+		t.Fatal("expected shell injection in CPURL to be rejected")
 	}
 }
 

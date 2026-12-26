@@ -27,6 +27,35 @@ func (s *Server) handlePing(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
+func (s *Server) handleDownloadConf(w http.ResponseWriter, _ *http.Request) {
+	s.mu.Lock()
+	var confCopy []byte
+	if s.result != nil && len(s.result.AdminConf) > 0 {
+		confCopy = make([]byte, len(s.result.AdminConf))
+		copy(confCopy, s.result.AdminConf)
+	}
+	s.mu.Unlock()
+
+	if len(confCopy) == 0 {
+		http.Error(w, "admin config not available", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="nezia-admin.conf"`)
+	_, _ = w.Write(confCopy)
+}
+
+func (s *Server) handleShutdown(w http.ResponseWriter, _ *http.Request) {
+	s.Close()
+	writeJSON(w, http.StatusOK, map[string]bool{"wiped": true})
+	if s.onShutdown != nil {
+		go func() {
+			time.Sleep(250 * time.Millisecond)
+			s.onShutdown()
+		}()
+	}
+}
+
 func (s *Server) handleTunnel(w http.ResponseWriter, r *http.Request) {
 	var payload connectPayload
 	if err := decodeJSON(r, &payload); err != nil {
@@ -128,7 +157,7 @@ func (s *Server) runUpdateJob(creds *sshops.Credentials, useSudo bool, panelPort
 	}
 
 	s.storeSession(client, tun, res)
-	s.broadcast(Event{Type: eventTypeDone, Stage: "done", Result: res})
+	s.broadcast(Event{Type: eventTypeDone, Stage: stageDone, Result: res})
 }
 
 func (s *Server) storeSession(client *ssh.Client, tun *sshops.LocalTunnel, res *sshops.InstallResult) {

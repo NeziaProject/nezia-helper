@@ -4,6 +4,22 @@ All notable releases of **Nezia Helper** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-26
+
+### Added
+
+- **Full Post-Probe Installation Matrix (Matching Nezia WebUI):**
+  - Replaced the hidden `<details>` Nezia Lite checkbox with an explicit, probe-filtered installation matrix offering **Full Server (Panel + VPN)** vs **Agent-Only** (connect to an external Control Plane with URL & `NEZIA_AGENT_TOKEN`), plain-language server role cards (`Standalone`, `Foreign Exit`, `Smart Entry`, `L4 Bridge / Relay` with clear RU↔NL setup guidance), and available VPN modes (`Nezia Lite Docker Safe-Merge`, `Host AWG Safe-Merge`, `Userspace amneziawg-go` with zero reboot, and `Native Kernel DKMS`).
+  - Added turnkey AmneziaWG 3.1+ controls for fresh servers: conflict-free random UDP port (`30000–60000`) with a `🎲` reroll button, RFC CPS `I1` preset selector (`QUIC v1`, `DTLS 1.2`, `DNS`, `STUN`, `None`), and baseline D-47 host hardening toggle.
+- **Docker vs Host VPN Separation & Kernel Headers Detection:**
+  - `Probe` now splits `detected_docker_vpns` (`CTRS`) and `detected_host_vpns` (`HAWG`), checks `kernel_headers_available` + `candidate_kernel`, recommends `userspace` automatically when headers for the running kernel are missing, and requires explicit user confirmation before upgrading the kernel and rebooting for DKMS.
+- **Explicit Safe-Merge / Nezia Lite Day-1 Guidance & Admin `vpn://` Copy:**
+  - Step 3 (*Ready*) now displays a clear numbered VPN-first notice for `Nezia Lite` / `Host Safe-Merge`, clean completion screens for `Agent-Only` and kernel-upgrade reboot flows, and a 1-click **Copy Admin `vpn://` Key** button when fresh AWG 3.1+ is provisioned.
+
+### Changed
+
+- **Zero GitHub Client Links:** replaced all remaining `github.com` VPN client links in `index.html` with verified App Store, Google Play, and official Amnezia mirror (`storage.googleapis.com/amnezia/amnezia.org`) links.
+
 ## [1.0.3] - 2026-12-26
 
 ### Fixed

@@ -12,10 +12,11 @@ No installation, no administrator rights (no UAC), no VPN drivers, and zero tele
 
 ## What It Does
 
-1. **Inspects your VDS safely (read-only TOFU Probe):** captures the SHA-256 SSH host key fingerprint, detects OS, kernel, RAM, existing `AmneziaVPN` / `AWG` / `Xray` containers, legacy AWG `< 3.1` risks, and any already installed Nezia instance.
-2. **Installs or adopts with one click:**
-   - **Clean VDS:** installs **Nezia Standalone** (single static Go binary + SQLite WAL, ~20 MB RAM).
-   - **Existing AmneziaVPN / AWG:** automatically enables **Nezia Lite (`Safe-Merge`)** without interrupting active VPN tunnels.
+1. **Inspects your VDS safely (read-only TOFU Probe):** captures the SHA-256 SSH host key fingerprint, detects OS, kernel, `linux-headers` availability, RAM, Docker vs Host VPNs (`AmneziaVPN` / `AWG` / `Xray`), legacy AWG `< 3.1` risks, and any already installed Nezia instance.
+2. **Full post-probe installation matrix:**
+   - **Full Server (Panel + VPN) or Agent-Only:** choose plain-language server roles (`Standard VPN`, `Foreign Exit`, `Smart Entry`, `L4 Bridge / Relay`) or attach an `Agent-Only` node to an existing Control Plane.
+   - **Clean VDS:** deploy **Userspace (`amneziawg-go` 3.1+)** in ~30s with zero kernel headers and zero reboot, or **Native Kernel DKMS** (with explicit reboot confirmation if headers are missing), complete with random UDP port (`30000–60000` + `🎲`), RFC CPS `I1` mimicry (`QUIC v1`, `DTLS`, `DNS`, `STUN`), and D-47 host hardening.
+   - **Existing AmneziaVPN / AWG:** cleanly detects Docker (`Nezia Lite`) vs Host (`Host Safe-Merge`) and preserves all active clients without downtime.
 3. **Updates & connects to existing Nezia servers:**
    - **Open Panel (SSH Tunnel):** opens an encrypted temporary local tunnel (`127.0.0.1`) straight to your Nezia admin panel — ideal for Zero-Exposure servers with no public web port.
    - **Update Nezia:** runs verified SHA-256 OTA updates (`nezia update`) with live progress streaming.
