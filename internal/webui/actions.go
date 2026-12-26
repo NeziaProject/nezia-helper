@@ -92,7 +92,7 @@ func (s *Server) runUpdateJob(creds *sshops.Credentials, useSudo bool, panelPort
 		s.mu.Unlock()
 	}()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
 
 	s.broadcast(Event{Type: eventTypeStage, Stage: "ssh", Message: "Connecting over pinned SSH..."})

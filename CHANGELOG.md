@@ -4,6 +4,16 @@ All notable releases of **Nezia Helper** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.3] - 2026-12-26
+
+### Fixed
+
+- **Custom Loopback Port Detection (`/etc/nezia/serve.env`) & Re-Bootstrap Tunnel:** `Probe` now inspects `NEZIA_LOOPBACK_ADDR` in `/etc/nezia/serve.env` before falling back to `systemctl cat nezia` and `8443`, and `runInstallJob` forwards the detected panel port instead of hardcoding `8443`.
+- **Non-Root Legacy AWG False Positive:** `Probe` now checks `[ -r "$f" ]` before grepping `/etc/amnezia/amneziawg/*.conf` (and also detects `/etc/wireguard/*.conf`), preventing non-root SSH users from seeing a false legacy AWG `< 3.1` warning.
+- **Persistent SSH Keepalive on Local Tunnel:** `StartTunnel` now sends `keepalive@openssh.com` probes every `25s` so idle Day-1 setup browser sessions are not dropped by NAT/ISP timeouts.
+- **Update Stage Detection & Throttled Link Timeout:** `DetectUpdateStage` now recognizes `Upgraded /usr/local/bin/nezia...`, and `runUpdateJob` timeout is increased from `5m` to `8m` to match Nezia `v1.6.2` OTA downloads on slow links.
+- **SSE Disconnect Handling & Retry UX:** added `EventSource.onerror` recovery, reset `btn-open-public` visibility between handoffs, clarified fresh-VDS install duration (`1–3 min`), and surfaced a clear prompt to re-enter wiped credentials when returning from a failed run.
+
 ## [1.0.2] - 2026-12-25
 
 ### Added

@@ -75,7 +75,7 @@ func RunUpdate(
 func DetectUpdateStage(line string) string {
 	low := strings.ToLower(line)
 	switch {
-	case strings.Contains(low, "already up to date"), strings.Contains(low, "updated"), strings.Contains(low, "healthy"):
+	case strings.Contains(low, "already up to date"), strings.Contains(low, "updated"), strings.Contains(low, "upgraded"), strings.Contains(low, "healthy"):
 		return "ready"
 	case strings.Contains(low, "restarting"), strings.Contains(low, "swapping"), strings.Contains(low, "installing"):
 		return "bootstrap"

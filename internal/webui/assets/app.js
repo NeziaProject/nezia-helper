@@ -43,7 +43,7 @@
       btn_update: "Update Nezia",
       btn_reinstall: "Re-run Nezia bootstrap",
       s2_title: "Installing Nezia",
-      s2_desc: "Single binary + SQLite (~20 MB RAM). Usually takes 15–30 seconds.",
+      s2_desc: "Single binary + SQLite (~20 MB RAM). Usually takes 1–3 minutes on a fresh VDS (including AWG DKMS).",
       s2_upd_title: "Updating Nezia",
       s2_upd_desc: "Downloading verified release, checking SHA-256, and restarting safely.",
       st_ssh: "Pinned SSH handshake & credential wipe",
@@ -53,7 +53,9 @@
       show_log: "Live server output",
       live_connecting: "Connecting to server…",
       live_failed: "Operation failed",
+      live_disconnected: "Connection to local helper interrupted. Go back and retry.",
       btn_back: "← Back to server settings",
+      reenter_creds: "Credentials were wiped from RAM after the previous attempt — re-enter your password or SSH key to retry.",
       s3_title: "Nezia is ready",
       s3_desc: "An encrypted local tunnel is active. Click below to set your admin password and start issuing VPN keys.",
       btn_open_panel: "Open Nezia Panel",
@@ -104,7 +106,7 @@
       btn_update: "Обновить Nezia",
       btn_reinstall: "Переустановить Nezia",
       s2_title: "Устанавливаем Nezia",
-      s2_desc: "Один бинарник + SQLite (~20 МБ RAM). Обычно занимает 15–30 секунд.",
+      s2_desc: "Один бинарник + SQLite (~20 МБ RAM). На чистом VDS обычно занимает 1–3 минуты (со сборкой модуля ядра AWG).",
       s2_upd_title: "Обновляем Nezia",
       s2_upd_desc: "Загружаем релиз, проверяем SHA-256 и безопасно перезапускаем сервис.",
       st_ssh: "Защищённое SSH-подключение и очистка пароля",
@@ -114,7 +116,9 @@
       show_log: "Вывод сервера (live)",
       live_connecting: "Подключаемся к серверу…",
       live_failed: "Ошибка выполнения",
+      live_disconnected: "Связь с локальным помощником прервана. Вернитесь назад и повторите.",
       btn_back: "← Назад к настройкам сервера",
+      reenter_creds: "Пароль/ключ были стёрты из RAM после предыдущей попытки — введите их снова для повтора.",
       s3_title: "Nezia готова к работе",
       s3_desc: "Зашифрованный локальный туннель уже открыт. Нажмите кнопку ниже, чтобы задать пароль администратора.",
       btn_open_panel: "Открыть панель Nezia",
@@ -451,13 +455,25 @@
       eventSource.close();
       eventSource = null;
     }
-    showAlert("");
+    showAlert(t("reenter_creds"));
     setStep(1);
   });
 
   function startStream() {
     if (eventSource) eventSource.close();
+    let streamFinished = false;
     eventSource = new EventSource(`/api/events?k=${encodeURIComponent(token)}`);
+    eventSource.onerror = () => {
+      if (streamFinished) return;
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
+      stopJobTimer();
+      setLiveStatus("err", t("live_disconnected"));
+      $("step2-error-actions").classList.remove("hidden");
+      showAlert(t("live_disconnected"));
+    };
     eventSource.onmessage = (ev) => {
       const msg = JSON.parse(ev.data);
       if (msg.stage) markStage(msg.stage);
@@ -473,6 +489,7 @@
         $("log-lines").textContent = String(logLineCount);
       }
       if (msg.type === "error") {
+        streamFinished = true;
         eventSource.close();
         stopJobTimer();
         const activeLi = document.querySelector("#stage-list li.active");
@@ -485,6 +502,7 @@
         $("step2-error-actions").classList.remove("hidden");
         showAlert(msg.message || "Installation failed");
       } else if (msg.type === "complete" && msg.result) {
+        streamFinished = true;
         eventSource.close();
         stopJobTimer();
         setLiveStatus("ok", t("s3_title"));
@@ -505,6 +523,8 @@
     if (res.panel_url) {
       $("btn-open-public").href = res.panel_url;
       $("btn-open-public").classList.remove("hidden");
+    } else {
+      $("btn-open-public").classList.add("hidden");
     }
   }
 

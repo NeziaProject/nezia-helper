@@ -40,12 +40,12 @@ echo "RAM_MB=$(awk '/MemTotal:/ {print int($2/1024)}' /proc/meminfo 2>/dev/null 
 command -v docker >/dev/null 2>&1 && echo "DOCKER=1" || echo "DOCKER=0"
 CTRS=$(docker ps --format '{{.Names}}' 2>/dev/null | grep -E '^(amnezia-(awg|awg2|awg3|xray)|nezia-(awg|xray))$' | tr '\n' ',' | sed 's/,$//' || true)
 echo "CTRS=${CTRS}"
-HAWG=$(ls /etc/amnezia/amneziawg/*.conf 2>/dev/null | xargs -r -n1 basename -s .conf | tr '\n' ',' | sed 's/,$//' || true)
+HAWG=$(ls /etc/amnezia/amneziawg/*.conf /etc/wireguard/*.conf 2>/dev/null | xargs -r -n1 basename -s .conf | tr '\n' ',' | sed 's/,$//' || true)
 echo "HAWG=${HAWG}"
 LEG=0
 if echo ",${CTRS}," | grep -q ',amnezia-awg,'; then LEG=1; fi
 for f in /etc/amnezia/amneziawg/*.conf; do
-  [ -f "$f" ] || continue
+  [ -r "$f" ] || continue
   grep -q 'HeaderProtectionKey' "$f" 2>/dev/null || LEG=1
 done
 echo "LEGACY=${LEG}"
@@ -55,7 +55,11 @@ if [ -x /usr/local/bin/nezia ]; then
   [ -n "$NVER" ] || NVER="installed"
 fi
 echo "NEZIA_VER=${NVER}"
-PPORT=$(systemctl cat nezia 2>/dev/null | grep -oE '127\.0\.0\.1:[0-9]{2,5}' | head -n1 | cut -d: -f2 || true)
+PPORT=""
+if [ -r /etc/nezia/serve.env ]; then
+  PPORT=$(grep -E '^NEZIA_LOOPBACK_ADDR=' /etc/nezia/serve.env 2>/dev/null | grep -oE '127\.0\.0\.1:[0-9]{2,5}' | head -n1 | cut -d: -f2 || true)
+fi
+[ -n "$PPORT" ] || PPORT=$(systemctl cat nezia 2>/dev/null | grep -oE '127\.0\.0\.1:[0-9]{2,5}' | head -n1 | cut -d: -f2 || true)
 [ -n "$PPORT" ] || PPORT="8443"
 echo "PANEL_PORT=${PPORT}"
 `

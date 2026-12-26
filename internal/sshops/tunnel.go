@@ -6,11 +6,18 @@ import (
 	"io"
 	"net"
 	"sync"
+	"time"
 )
+
+const tunnelKeepaliveInterval = 25 * time.Second
 
 // RemoteDialer is the narrow slice of *ssh.Client needed for local TCP forwarding.
 type RemoteDialer interface {
 	Dial(network, addr string) (net.Conn, error)
+}
+
+type keepaliveSender interface {
+	SendRequest(name string, wantReply bool, payload []byte) (bool, []byte, error)
 }
 
 // LocalTunnel forwards a loopback TCP port on the user's workstation through
@@ -51,6 +58,23 @@ func StartTunnel(
 		<-ctx.Done()
 		_ = ln.Close()
 	}()
+
+	if ka, ok := dialer.(keepaliveSender); ok {
+		t.wg.Add(1)
+		go func() {
+			defer t.wg.Done()
+			ticker := time.NewTicker(tunnelKeepaliveInterval)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					_, _, _ = ka.SendRequest("keepalive@openssh.com", true, nil)
+				}
+			}
+		}()
+	}
 
 	t.wg.Add(1)
 	go func() {

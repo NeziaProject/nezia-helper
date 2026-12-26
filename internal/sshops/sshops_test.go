@@ -224,4 +224,7 @@ func TestParseProbeInstalledNeziaAndUpdate(t *testing.T) {
 	if got := DetectUpdateStage("Nezia updated and healthy"); got != "ready" {
 		t.Fatalf("DetectUpdateStage = %q, want ready", got)
 	}
+	if got := DetectUpdateStage("✓ Upgraded /usr/local/bin/nezia to v1.6.2 (self-check passed)"); got != "ready" {
+		t.Fatalf("DetectUpdateStage(Upgraded) = %q, want ready", got)
+	}
 }

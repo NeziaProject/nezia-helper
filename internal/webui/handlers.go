@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -84,11 +85,12 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		UseSudo:  strings.TrimSpace(payload.User) != "" && strings.TrimSpace(payload.User) != "root",
 	}
 
-	go s.runInstallJob(creds, opts)
+	panelPort := resolvePanelPort(payload.PanelPort)
+	go s.runInstallJob(creds, opts, panelPort)
 	writeJSON(w, http.StatusAccepted, map[string]string{"status": "started"})
 }
 
-func (s *Server) runInstallJob(creds *sshops.Credentials, opts *sshops.InstallOptions) {
+func (s *Server) runInstallJob(creds *sshops.Credentials, opts *sshops.InstallOptions, panelPort int) {
 	defer func() {
 		creds.Wipe()
 		s.mu.Lock()
@@ -122,7 +124,8 @@ func (s *Server) runInstallJob(creds *sshops.Credentials, opts *sshops.InstallOp
 	}
 
 	s.broadcast(Event{Type: eventTypeStage, Stage: "ready", Message: "Opening encrypted local tunnel to Control Plane..."})
-	tun, tunErr := sshops.StartTunnel(context.Background(), client, "127.0.0.1:0", "127.0.0.1:8443")
+	remoteAddr := net.JoinHostPort("127.0.0.1", strconv.Itoa(panelPort))
+	tun, tunErr := sshops.StartTunnel(context.Background(), client, "127.0.0.1:0", remoteAddr)
 	if tunErr == nil {
 		_, port, _ := net.SplitHostPort(tun.Addr())
 		setupPath := "/"
