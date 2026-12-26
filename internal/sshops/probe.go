@@ -115,7 +115,7 @@ func Probe(ctx context.Context, creds *Credentials) (*ProbeResult, error) {
 }
 
 func parseProbeOutput(out string, res *ProbeResult) {
-	for _, raw := range strings.Split(out, "\n") {
+	for raw := range strings.SplitSeq(out, "\n") {
 		k, v, ok := strings.Cut(strings.TrimSpace(raw), "=")
 		if !ok {
 			continue
@@ -143,7 +143,7 @@ func parseProbeOutput(out string, res *ProbeResult) {
 				res.PanelPort = p
 			}
 		case "CTRS", "HAWG":
-			for _, item := range strings.Split(v, ",") {
+			for item := range strings.SplitSeq(v, ",") {
 				item = strings.TrimSpace(item)
 				if item != "" {
 					res.DetectedVPNs = append(res.DetectedVPNs, item)

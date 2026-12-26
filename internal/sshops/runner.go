@@ -196,7 +196,7 @@ func RunInstall(
 // and Lite/Safe-Merge status from `nezia bootstrap` stdout.
 func ParseBootstrapOutput(output string) *InstallResult {
 	res := &InstallResult{}
-	for _, raw := range strings.Split(output, "\n") {
+	for raw := range strings.SplitSeq(output, "\n") {
 		line := strings.TrimSpace(raw)
 		if strings.HasPrefix(line, "vpn://") {
 			res.VpnURI = line
@@ -204,8 +204,8 @@ func ParseBootstrapOutput(output string) *InstallResult {
 		if strings.Contains(line, "Nezia Lite") || strings.Contains(line, "safe_merge=true") {
 			res.AdoptedMode = true
 		}
-		if idx := strings.Index(line, "Dataplane engine detected:"); idx >= 0 {
-			rest := strings.TrimSpace(line[idx+len("Dataplane engine detected:"):])
+		if _, after, ok := strings.Cut(line, "Dataplane engine detected:"); ok {
+			rest := strings.TrimSpace(after)
 			if fields := strings.Fields(rest); len(fields) > 0 {
 				res.Engine = strings.TrimRight(fields[0], ",;(")
 			}

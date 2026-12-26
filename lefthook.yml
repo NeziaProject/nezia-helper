@@ -1,32 +1,66 @@
+# Lefthook: 3-stage Quality & Security Shield for nezia-helper
+
 pre-commit:
-  parallel: true
+  parallel: false
   commands:
     gitleaks:
       tags: security
       run: gitleaks protect --staged --config .gitleaks.toml --verbose
-    vulncheck:
-      tags: security
-      run: govulncheck ./...
-    lint:
-      tags: quality
-      glob: "*.go"
-      run: golangci-lint run --fast-only --fix ./...
-    test:
-      tags: quality
-      glob: "*.go"
-      run: go test -short -timeout 30s ./...
+
     gofumpt:
       tags: style
       glob: "*.go"
       run: gofumpt -l -w {staged_files} && git add {staged_files}
-    goreleaser-check:
-      tags: config
-      glob: ".goreleaser.yaml"
-      run: goreleaser check -f .goreleaser.yaml
-    go-mod:
-      tags: deps
-      glob: "go.mod"
+
+    lint:
+      tags: quality
+      glob: "*.go"
+      run: golangci-lint run ./...
+
+    granularity:
+      tags: quality
+      glob: "*.go"
+      run: bash scripts/check-granularity.sh
+
+    shellcheck:
+      tags: quality
+      glob: "*.sh"
       run: |
-        go mod tidy
-        git add go.mod
-        if [ -f go.sum ]; then git add go.sum; fi
+        for f in {staged_files}; do
+          bash -n "$f"
+          if command -v shellcheck >/dev/null 2>&1; then shellcheck "$f"; fi
+        done
+
+    test-short:
+      tags: quality
+      glob: "*.go"
+      run: go test -short -timeout 60s ./...
+
+commit-msg:
+  commands:
+    conventional-commit:
+      run: |
+        msg="$(head -n1 {1})"
+        if ! printf '%s\n' "$msg" | grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .+'; then
+          echo "ERROR: commit message must follow Conventional Commits (e.g. fix(sshops): ...)"
+          exit 1
+        fi
+
+pre-push:
+  parallel: false
+  commands:
+    mod-check:
+      tags: deps
+      run: go mod verify && go mod tidy -diff
+
+    vulncheck:
+      tags: security
+      run: govulncheck ./...
+
+    test-race:
+      tags: quality
+      run: go test -race -count=1 ./...
+
+    cross-check:
+      tags: build
+      run: task cross-check

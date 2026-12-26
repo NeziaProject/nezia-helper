@@ -52,17 +52,13 @@ func StartTunnel(
 		addr:   ln.Addr().String(),
 	}
 
-	t.wg.Add(1)
-	go func() {
-		defer t.wg.Done()
+	t.wg.Go(func() {
 		<-ctx.Done()
 		_ = ln.Close()
-	}()
+	})
 
 	if ka, ok := dialer.(keepaliveSender); ok {
-		t.wg.Add(1)
-		go func() {
-			defer t.wg.Done()
+		t.wg.Go(func() {
 			ticker := time.NewTicker(tunnelKeepaliveInterval)
 			defer ticker.Stop()
 			for {
@@ -73,12 +69,10 @@ func StartTunnel(
 					_, _, _ = ka.SendRequest("keepalive@openssh.com", true, nil)
 				}
 			}
-		}()
+		})
 	}
 
-	t.wg.Add(1)
-	go func() {
-		defer t.wg.Done()
+	t.wg.Go(func() {
 		for {
 			localConn, acceptErr := ln.Accept()
 			if acceptErr != nil {
@@ -90,7 +84,7 @@ func StartTunnel(
 				proxyConn(ctx, c, dialer, remoteAddr)
 			}(localConn)
 		}
-	}()
+	})
 
 	return t, nil
 }

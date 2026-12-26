@@ -10,22 +10,102 @@ tasks:
       - task: lint
       - task: test
 
-  build:
-    desc: Build local binary
+  ci:
+    desc: Run full local CI quality, security, build, and smoke gates
     cmds:
-      - CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/{{.BINARY_NAME}} ./cmd/nezia-helper
+      - task: fmt:check
+      - task: mod:check
+      - task: lint
+      - task: lint:granularity
+      - task: lint:scripts
+      - task: test
+      - task: vulncheck
+      - task: build
+      - task: smoke
+      - task: cross-check
+
+  build:
+    desc: Build local static binary
+    cmds:
+      - CGO_ENABLED=0 go build -trimpath -tags=netgo,osusergo -ldflags="-s -w" -o bin/{{.BINARY_NAME}} ./cmd/nezia-helper
+
+  smoke:
+    desc: Run static binary smoke check
+    cmds:
+      - bash scripts/smoke-binary.sh bin/{{.BINARY_NAME}}
+
+  cross-check:
+    desc: Cross-compile sanity check for Linux, macOS, and Windows
+    cmds:
+      - CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /dev/null ./cmd/nezia-helper
+      - CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -o /dev/null ./cmd/nezia-helper
+      - CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -H=windowsgui" -o /dev/null ./cmd/nezia-helper
 
   lint:
     desc: Run golangci-lint v2
     cmds:
       - golangci-lint run --timeout=5m ./...
 
+  lint:granularity:
+    desc: Verify every non-test Go file is <= 250 lines
+    cmds:
+      - bash scripts/check-granularity.sh
+
+  lint:scripts:
+    desc: Syntax-check and shellcheck all shell scripts
+    cmds:
+      - |
+        for f in scripts/*.sh; do
+          [ -f "$f" ] || continue
+          bash -n "$f"
+          if command -v shellcheck >/dev/null 2>&1; then shellcheck "$f"; fi
+        done
+
+  fmt:check:
+    desc: Verify Go files are formatted with gofumpt
+    cmds:
+      - |
+        unformatted="$(gofumpt -l .)"
+        if [ -n "$unformatted" ]; then
+          echo "Unformatted Go files:"
+          echo "$unformatted"
+          exit 1
+        fi
+
+  mod:check:
+    desc: Verify go.mod and go.sum integrity without drift
+    cmds:
+      - go mod verify
+      - go mod tidy -diff
+
   test:
     desc: Run unit tests with race detector
     cmds:
       - go test -v -race -cover ./...
 
+  fuzz:
+    desc: Run short fuzz smoke checks on sshops parsers
+    cmds:
+      - go test -fuzz=FuzzParseProbeOutput -fuzztime=5s ./internal/sshops
+      - go test -fuzz=FuzzParseBootstrapOutput -fuzztime=5s ./internal/sshops
+      - go test -fuzz=FuzzBuildRemoteCommand -fuzztime=5s ./internal/sshops
+
+  vulncheck:
+    desc: Scan Go stdlib and dependencies for CVEs
+    cmds:
+      - govulncheck ./...
+
+  release:check:
+    desc: Validate GoReleaser v2 configuration
+    cmds:
+      - goreleaser check -f .goreleaser.yaml
+
   fmt:
     desc: Format Go files
     cmds:
       - gofumpt -l -w .
+
+  clean:
+    desc: Clean local build outputs
+    cmds:
+      - rm -rf bin/ dist/

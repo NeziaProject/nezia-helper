@@ -3,6 +3,7 @@ version: "2"
 run:
   timeout: 5m
   modules-download-mode: readonly
+  go: "1.27"
 
 formatters:
   enable:
@@ -16,6 +17,12 @@ linters:
       - path: _test\.go
         linters:
           - goconst
+          - gosec
+          - noctx
+      - path: internal/webui/
+        linters:
+          - gosec
+        text: "G(101|104|204|703)"
   enable:
     - errcheck
     - govet
@@ -27,14 +34,18 @@ linters:
     - bidichk
     - bodyclose
     - copyloopvar
+    - depguard
     - durationcheck
     - errname
     - errorlint
+    - fatcontext
     - gocritic
     - goconst
     - gocyclo
+    - gosec
     - importas
     - makezero
+    - modernize
     - nilnil
     - noctx
     - perfsprint
@@ -42,6 +53,7 @@ linters:
     - predeclared
     - reassign
     - revive
+    - sloglint
     - sqlclosecheck
     - tparallel
     - unconvert
@@ -49,9 +61,27 @@ linters:
     - usestdlibvars
     - whitespace
   settings:
+    depguard:
+      rules:
+        sshops_boundary:
+          files:
+            - "**/internal/sshops/**/*.go"
+            - "!$test"
+          deny:
+            - pkg: "github.com/NeziaProject/nezia-helper/internal/webui"
+              desc: "Clean Architecture: internal/sshops must not import internal/webui"
+            - pkg: "net/http"
+              desc: "Clean Architecture: internal/sshops must not import net/http"
     govet:
       enable:
         - shadow
+    gosec:
+      excludes:
+        - G104
+        - G304
+        - G306
+    sloglint:
+      no-mixed-args: true
     gocritic:
       enabled-tags:
         - diagnostic
