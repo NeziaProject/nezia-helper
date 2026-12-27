@@ -4,6 +4,14 @@ All notable releases of **Nezia Helper** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-27
+
+### Changed
+
+- **Port `443` + Auto Port-Aligned CPS `I1` Support (Nezia `v1.10.0` Parity):**
+  - Allowed `UDP 443` alongside `1024–65535` in `sshops.BuildRemoteCommand` (`--port 443`) and the desktop UI (`f-awg-port`).
+  - Changed the default CPS `I1` selector (`f-awg-i1`) to `auto` (`UDP 443` → RFC 9000 1200–1248 B QUIC Initial; random `30000–60000` → DTLS 1.2), avoiding non-443 QUIC DPI anomalies out of the box.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

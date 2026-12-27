@@ -127,8 +127,8 @@ func buildValidatedFlags(opts *InstallOptions) ([]string, error) {
 	if opts.SetupAWG {
 		flags = append(flags, "--setup-awg")
 		if opts.AWGPort != 0 {
-			if opts.AWGPort < 1024 || opts.AWGPort > 65535 {
-				return nil, errors.New("AWG UDP port must be between 1024 and 65535")
+			if opts.AWGPort != 443 && (opts.AWGPort < 1024 || opts.AWGPort > 65535) {
+				return nil, errors.New("AWG UDP port must be 443 or between 1024 and 65535")
 			}
 			flags = append(flags, "--port", strconv.Itoa(opts.AWGPort))
 		}

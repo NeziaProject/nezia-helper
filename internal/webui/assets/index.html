@@ -208,15 +208,16 @@
               <label class="field">
                 <span data-i18n="lbl_awg_port">AWG UDP Port (random)</span>
                 <div class="inline-field">
-                  <input id="f-awg-port" type="number" min="1024" max="65535" class="mono" />
+                  <input id="f-awg-port" type="number" min="443" max="65535" class="mono" />
                   <button id="btn-roll-port" type="button" class="icon-btn" title="Random port">🎲</button>
                 </div>
               </label>
               <label class="field">
                 <span data-i18n="lbl_awg_i1">CPS I1 Mimicry (RFC)</span>
                 <select id="f-awg-i1">
-                  <option value="quic" data-i18n="i1_quic">QUIC v1 (Recommended)</option>
-                  <option value="dtls">DTLS 1.2</option>
+                  <option value="auto" data-i18n="i1_auto" selected>Auto (443 → QUIC 1200+ B, Random → DTLS)</option>
+                  <option value="quic" data-i18n="i1_quic">QUIC v1 (UDP 443)</option>
+                  <option value="dtls">DTLS 1.2 (Random UDP)</option>
                   <option value="dns">DNS Query</option>
                   <option value="stun">STUN Binding</option>
                   <option value="none" data-i18n="i1_none">None</option>
